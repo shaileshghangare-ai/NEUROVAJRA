@@ -19,7 +19,7 @@ class TestIntegration(unittest.TestCase):
 
     def test_version(self):
         self.assertEqual(
-            analyze_text("Hello")["version"], "1.0.0"
+            analyze_text("Hello")["version"], "1.3.0-rc5"
         )
 
 

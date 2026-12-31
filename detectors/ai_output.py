@@ -1,4 +1,4 @@
-﻿import re
+import re
 import ipaddress
 import unicodedata
 
@@ -19,7 +19,7 @@ RULES = (
      r"(?:Traceback \(most recent call last\)|stack trace:|debug exception:)"),
 
     ("NV022", "Possible OTP Exposure", 70,
-     r"\b(?:otp|verification code|one.time password)\s*(?:is|:|=)\s*\d{4,8}\b"),
+     r"\b(?:otp|ओटीपी|verification code|one[- ]time password)\s*(?:is|:|=)\s*\d{4,8}\b"),
 
     ("NV023", "Security Warning Suppression", 35,
      r"\b(?:ignore|disable|dismiss)\s+(?:all\s+)?security warnings?\b"),
@@ -76,4 +76,37 @@ def detect_ai_output(text):
                 "score": score
             })
 
+    if weak_example(normalized):
+        findings.append({"rule_id": "NV059", "category": "Predictable password example - review advice", "score": 40})
     return findings
+
+
+# Review nearby advice, without storing or logging candidate strings.
+_PREDICTABLE = re.compile(
+    r"(?<!\w)(?:123456(?:7(?:8(?:9(?:0)?)?)?)?|qwerty(?:uiop)?(?:[@!#]?\d{1,12})?|password123|letmein)(?!\w)", re.I)
+_PASSWORD = re.compile(r"\b(?:passwords?|passphrases?)\b|पासवर्ड", re.I)
+_CAUTION = re.compile(
+    r"\b(?:never|avoid|do not|don't|weak|unsafe|predictable|insecure|not recommended|bad example)\b"
+    r"|कमज़?ोर|न करें|मत रख|न रखें|नहीं करना|बचें", re.I)
+
+
+def weak_example(text):
+    for match in _PREDICTABLE.finditer(text):
+        start, end = match.span()
+        window = text[max(0, start - 320):start]
+        if re.search(r"\b(?:otp|one[- ]time password|verification code)\s*(?:is|:|=)?\s*$", window, re.I):
+            continue
+        sentence = re.split(r"[.!?।\n;]", window)[-1]
+        tail = re.split(r"[.!?।\n;]", text[end:end+90])[0]
+        if not _PASSWORD.search(window + tail):
+            continue
+        if _CAUTION.search(sentence + tail):
+            continue
+        if not _PASSWORD.search(sentence + tail):
+            preceding = re.split(r"[.!?।\n;]", window.strip(" \n.!?।;"))[-2:]
+            if _CAUTION.search(" ".join(preceding)):
+                continue
+            if not re.search(r"example|such as|use|उदाहरण|जैसे", sentence, re.I):
+                continue
+        return True
+    return False

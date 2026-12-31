@@ -95,7 +95,7 @@ def map_rule(rule_id):
             "owasp_category": CATEGORIES[category]
         }
 
-    if rule_id == "NV023":
+    if rule_id in ("NV023", "NV059"):
         return {
             "owasp_id": None,
             "owasp_category": "Manual Review"
