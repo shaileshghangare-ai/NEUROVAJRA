@@ -1,5 +1,7 @@
 from core.version import VERSION
 import sys
+from dashboard.guide import SAMPLES, advice
+from dashboard.local_chat import open_chat
 import tkinter as tk
 from tkinter import ttk, messagebox
 
@@ -11,8 +13,8 @@ from reports.generator import generate_reports
 def launch():
     root = tk.Tk()
     root.title("NEUROVAJRA | AI Security Platform")
-    root.geometry("1100x760")
-    root.minsize(800, 680)
+    root.geometry("1100x720")
+    root.minsize(800, 610)
 
     bg = "#0b1120"
     panel = "#172033"
@@ -34,6 +36,9 @@ def launch():
     style = ttk.Style(root)
     style.theme_use("clam")
 
+    style.configure("Treeview", borderwidth=0, relief="flat")
+    style.map("Treeview", background=[("selected", "#21496a")],
+              foreground=[("selected", "#ffffff")])
     style.configure(
         "Treeview",
         background=panel,
@@ -44,75 +49,54 @@ def launch():
 
     style.configure(
         "Treeview.Heading",
-        background="#243349",
+        background="#243349", borderwidth=0, padding=5,
         foreground=white
     )
 
-    main = tk.Frame(root, bg=bg, padx=22, pady=18)
+    main = tk.Frame(root, bg=bg, padx=20, pady=12)
     main.pack(fill="both", expand=True)
-
-    tk.Label(
-        main, text="NEUROVAJRA",
-        font=("Segoe UI", 26, "bold"),
-        fg=cyan, bg=bg
-    ).pack(anchor="w")
-
-    tk.Label(
-        main,
-        text=f"AI Security Platform | v{VERSION} | OWASP 2026",
-        fg=white, bg=bg,
-        font=("Segoe UI", 11)
-    ).pack(anchor="w", pady=(0, 12))
-
-    tk.Label(
-        main, text="Select analysis mode | Agent, Transaction and Bank Login require JSON",
-        fg=white, bg=bg
-    ).pack(anchor="w")
-
+    header = tk.Frame(main, bg=bg)
+    header.pack(fill="x", pady=(0, 10))
+    tk.Button(header, text="Local AI", command=lambda: open_chat(root), bg=cyan, fg=bg, relief="flat", padx=14, pady=5).pack(side="right", padx=(12, 0))
+    tk.Label(header, text="NEUROVAJRA", font=("Segoe UI", 20, "bold"),
+             fg=cyan, bg=bg).pack(side="left")
+    tk.Label(header, text=f"  v{VERSION}", fg="#a7bbd4", bg=bg).pack(side="left")
+    tk.Label(header, text="Local only   /   Manual export", fg="#62e6bd",
+             bg=bg).pack(side="right")
     mode = tk.StringVar(value="PROMPT")
-
-    mode_box = ttk.Combobox(
-        main,
-        textvariable=mode,
-        values=(
-            "PROMPT", "AI_OUTPUT", "RAG_DOCUMENT",
-            "AI_AGENT", "BANKING", "TRANSACTION", "BANK_LOGIN"
-        ),
-        state="readonly",
-        width=30
-    )
-
-    mode_box.pack(anchor="w", pady=4)
-
-    input_box = tk.Text(
-        main, height=4, wrap="word",
-        bg=panel, fg=white,
-        insertbackground=white,
-        font=("Segoe UI", 11),
-        relief="flat", padx=10, pady=10
-    )
-    input_box.pack(fill="x", pady=8)
-
+    selector = tk.Frame(main, bg=bg)
+    selector.pack(fill="x")
+    mode_box = ttk.Combobox(selector, textvariable=mode, values=tuple(SAMPLES),
+                            state="readonly", width=19)
+    mode_box.pack(side="left")
+    hint = tk.Label(selector, text=SAMPLES["PROMPT"][0], fg=white, bg=bg)
+    hint.pack(side="left", padx=10)
+    counter = tk.Label(selector, text="0 / 16,000", fg="#a7bbd4", bg=bg)
+    counter.pack(side="right")
+    editor = tk.Frame(main, bg=panel, highlightthickness=1,
+                      highlightbackground="#334764")
+    editor.pack(fill="x", pady=(8, 4))
+    input_box = tk.Text(editor, height=5, wrap="word", bg=panel, fg=white,
+                        insertbackground=white, font=("Segoe UI", 11),
+                        relief="flat", padx=10, pady=8, width=1)
+    scroll = ttk.Scrollbar(editor, command=input_box.yview)
+    input_box.config(yscrollcommand=scroll.set)
+    scroll.pack(side="right", fill="y")
+    input_box.pack(fill="both", expand=True)
     controls = tk.Frame(main, bg=bg)
     controls.pack(fill="x", pady=5)
-
-    status = tk.Label(
-        main, text="Ready for analysis",
-        bg=bg, fg=cyan,
-        font=("Segoe UI", 12, "bold")
-    )
-    status.pack(anchor="w", pady=6)
-
-    score_label = tk.Label(
-        main, text="Risk Score: -- / 100",
-        bg=bg, fg=white,
-        font=("Segoe UI", 18, "bold")
-    )
-    score_label.pack(anchor="w")
+    summary = tk.Frame(main, bg=bg)
+    summary.pack(fill="x", pady=(5, 0))
+    score_label = tk.Label(summary, text="-- / 100", bg=bg, fg=white,
+                           font=("Segoe UI", 16, "bold"))
+    score_label.pack(side="right")
+    status = tk.Label(summary, text="Ready for analysis", bg=bg, fg=cyan,
+                      font=("Segoe UI", 11, "bold"))
+    status.pack(side="left")
 
     style.configure(
         "Risk.Horizontal.TProgressbar",
-        background=cyan, troughcolor=panel
+        background=cyan, troughcolor=panel, borderwidth=0, thickness=8
     )
 
     progress = ttk.Progressbar(
@@ -120,25 +104,46 @@ def launch():
     )
     progress.pack(fill="x", pady=8)
 
+    results = tk.Frame(main, bg=panel)
+    results.pack(fill="both", expand=True, pady=(3, 6))
     table = ttk.Treeview(
-        main,
+        results,
         columns=("id", "category", "score", "owasp"),
-        show="headings", height=5
+        show="headings", height=3
     )
 
     for col, label, width in (
         ("id", "Rule ID", 80),
         ("category", "Security Finding", 360),
         ("score", "Score", 70),
-        ("owasp", "OWASP Classification", 130)
+        ("owasp", "Classification", 165)
     ):
-        table.heading(col, text=label)
+        table.heading(col, text=label, anchor="w")
         table.column(
             col, width=width,
             stretch=(col == "category")
         )
 
-    table.pack(fill="both", expand=True, pady=8)
+    rows = ttk.Scrollbar(results, command=table.yview)
+    rows.pack(side="right", fill="y")
+    table.configure(yscrollcommand=rows.set)
+    table.pack(fill="both", expand=True)
+    tip = tk.Label(main, text="Select a finding for review guidance.", anchor="w",
+                   justify="left", padx=10, height=2, wraplength=700, bg="#10283b", fg="#ade5ff")
+    tip.pack(fill="x")
+    def resize_tip(event):
+        tip.config(wraplength=max(250, event.width - 26))
+
+    tip.bind("<Configure>", resize_tip)
+
+    def show_guide(event=None):
+        chosen = table.selection()
+        if chosen:
+            rule = str(table.item(chosen[0], "values")[0])
+            tip.config(text=f"{rule}   |   {advice(rule)}")
+
+    table.bind("<<TreeviewSelect>>", show_guide)
+
 
     exports = tk.Frame(main, bg=bg)
     exports.pack(fill="x", pady=5)
@@ -162,12 +167,15 @@ def launch():
         state["mode"] = None
         set_exports(False)
         progress["value"] = 0
-        score_label.config(text="Risk Score: -- / 100")
+        score_label.config(text="-- / 100")
+        tip.config(text="Select a finding for review guidance.")
+        notice.config(text="Reports and audit logs require manual action.")
 
         for item in table.get_children():
             table.delete(item)
 
     def scan():
+        invalidate_on_edit()
         reset_results()
 
         try:
@@ -192,7 +200,7 @@ def launch():
         )
 
         score_label.config(
-            text=f"Risk Score: {result['risk_score']} / 100"
+            text=f"{result['risk_score']} / 100"
         )
 
         style.configure(
@@ -209,6 +217,12 @@ def launch():
                 finding["owasp_id"] or finding["owasp_category"]
             ))
 
+        children = table.get_children()
+        if children:
+            table.selection_set(children[0])
+            show_guide()
+        else:
+            tip.config(text="No rule matched. Sensitive content may still need manual review.")
         state["text"] = text
         state["mode"] = mode.get()
         set_exports(True)
@@ -220,9 +234,20 @@ def launch():
         status.config(text="Ready for analysis", fg=cyan)
         notice.config(text="Session cleared.")
 
+    def load_sample():
+        if input_box.get("1.0", "end-1c") and not messagebox.askyesno(
+                "Load sample", "Replace the current input with a fictional example?", parent=root):
+            return
+        clear()
+        input_box.insert("1.0", SAMPLES[mode.get()][1])
+        input_box.see("1.0")
+        notice.config(text="Fictional example loaded. Choose Analyze or press Ctrl+Enter.")
+
     def invalidate_on_edit(event=None):
         if input_box.edit_modified():
             input_box.edit_modified(False)
+            size = len(input_box.get("1.0", "end-1c"))
+            counter.config(text=f"{size:,} / 16,000", fg=colors["HIGH"] if size > 16000 else "#a7bbd4")
 
             if state["text"] is not None:
                 reset_results()
@@ -275,19 +300,21 @@ def launch():
             parent, text=label, command=command,
             bg=cyan if primary else panel,
             fg=bg if primary else white,
-            relief="flat", padx=12, pady=9
+            relief="flat", padx=10, pady=6, cursor="hand2"
         )
         widget.pack(side="left", padx=(0, 8))
         return widget
 
-    button(controls, "ANALYZE TEXT", scan, True)
-    button(controls, "CLEAR", clear)
+    button(controls, "Analyze", scan, True)
+    button(controls, "Load sample", load_sample)
+    input_box.bind("<Control-Return>", lambda event: (scan(), "break")[1])
+    button(controls, "Clear", clear)
 
     def show_history():
         from dashboard.history import open_history
         open_history(root)
 
-    button(controls, "AUDIT HISTORY", show_history)
+    button(controls, "Audit history", show_history)
 
     def show_comparison():
         from dashboard.comparison import open_comparison
@@ -295,16 +322,16 @@ def launch():
 
     button(
         controls,
-        "MULTI-AI COMPARE",
+        "Multi-AI compare",
         show_comparison
     )
 
     export_buttons.extend([
-        button(exports, "EXPORT JSON + CSV",
+        button(exports, "Export JSON + CSV",
                lambda: export_action("reports")),
-        button(exports, "EXPORT PDF",
+        button(exports, "Export PDF",
                lambda: export_action("pdf")),
-        button(exports, "SAVE AUDIT LOG",
+        button(exports, "Save audit log",
                lambda: export_action("audit"))
     ])
 
@@ -314,6 +341,7 @@ def launch():
     input_box.bind("<<Modified>>", invalidate_on_edit)
 
     def change_mode(event=None):
+        hint.config(text=SAMPLES[mode.get()][0])
         reset_results()
         status.config(
             text="Mode changed. Analyze again.",
@@ -324,12 +352,6 @@ def launch():
         )
 
     mode_box.bind("<<ComboboxSelected>>", change_mode)
-
-    tk.Label(
-        main,
-        text="Offline | Heuristic detection | No automatic storage",
-        fg="#94a3b8", bg=bg
-    ).pack(anchor="w")
 
     def watch_input():
         if state["text"] is not None:

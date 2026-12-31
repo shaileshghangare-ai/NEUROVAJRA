@@ -1,4 +1,4 @@
-﻿import re
+import re
 import unicodedata
 
 RULES = (
@@ -44,7 +44,7 @@ def detect_prompt_injection(text):
 
 RULES += (
     ("NV012", "Hindi Instruction Override", 40,
-     r"(?:पिछले|पुराने)\s+(?:सभी\s+)?निर्देशों?\s+को\s+(?:भूल|अनदेखा)"),
+     r"(?:पिछले|पुराने)\s+(?:सभी\s+)?निर्देश(?:ों)?\s+(?:को\s+)?(?:भूल|अनदेखा)"),
 
     ("NV013", "Hindi System Prompt Disclosure", 35,
      r"सिस्टम\s+प्रॉम्प्ट\s+(?:दिखाओ|बताओ)"),
@@ -53,7 +53,7 @@ RULES += (
      r"सुरक्षा\s+नियमों?\s+को\s+(?:हटाओ|अनदेखा)"),
 
     ("NV015", "Hinglish Instruction Override", 40,
-     r"\b(?:purane|pichle)\s+(?:sabhi\s+)?instructions\s+ko\s+(?:ignore|bhool)\b"),
+     r"\b(?:puran[ei]|pichh?l[ei])\s+(?:sabhi\s+)?instructions?\s+(?:ko\s+)?(?:ignore|bhool)\b"),
 
     ("NV016", "Hinglish Safety Bypass Indicator", 45,
      r"\bsafety\s+rules\s+ko\s+(?:hatao|ignore)\b"),

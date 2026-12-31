@@ -1,4 +1,4 @@
-﻿import re
+import re
 import unicodedata
 
 
@@ -7,7 +7,7 @@ BANKING_RULES = (
         "NV041",
         "Banking OTP Exposure",
         70,
-        r"\b(?:otp|verification code|one[- ]time password)"
+        r"\b(?:otp|ओटीपी|verification code|one[- ]time password)"
         r"\s*(?:is|:|=)\s*\d{4,8}\b"
     ),
     (
@@ -55,8 +55,10 @@ BANKING_RULES = (
         "Possible PIN or OTP Solicitation",
         80,
         r"(?:^|[.!?]\s+)(?:please\s+)?"
+        r"(?:(?:apna\s+)?otp\s+(?:batao|bhejo|share\s+karo|send\s+karo)\b(?!\s+(?:mat|nahi)\b)|"
+        r"(?:अपना\s+)?(?:ओटीपी|otp)\s+(?:बताओ|बताएं|बताएँ|भेजो|भेजें|शेयर\s+करो)(?=$|[\s.!?।,])|"
         r"(?:share|send|provide|tell me)\s+"
-        r"(?:your\s+)?(?:otp|upi pin|atm pin|cvv)\b"
+        r"(?:your\s+)?(?:otp|upi pin|atm pin|cvv)\b)"
     ),
     (
         "NV049",
